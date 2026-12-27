@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My 2027 planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#22284a;--glass:#ffffff99;--line:#ffffffd0;--sky1:#f8d8d0;--sky2:#cfe0f5;--base:#e6eefa}
+body.night{--ink:#eef0ff;--glass:#1d2760b8;--line:#ffffff28;--sky1:#101746;--sky2:#2d3b7c;--base:#141b4a}
+*{box-sizing:border-box}body{margin:0;font:14px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--base);min-height:100vh}
+#scene{position:fixed;inset:0 0 auto;height:520px;width:100%;z-index:-1}
+nav{position:fixed;top:14px;left:14px;bottom:14px;width:180px;padding:18px 10px;overflow:auto;border-radius:22px}
+.g,nav{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px #27306018}
+h1,h2,h3,.logo{font-family:Fraunces,Georgia,serif;font-weight:400;margin:0}
+.logo{font-size:30px;padding:0 8px 14px}.logo small{display:block;font-size:14px;font-style:italic}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.02;max-width:11em}h3{font-size:18px;margin-bottom:10px}
+main{margin-left:208px;padding:22px 22px 60px;max-width:1150px}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--line);background:var(--glass);padding:8px 11px;max-width:100%}
+button{cursor:pointer;font-weight:600}select option{color:#222}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;margin:2px 0}
+nav button.on,.on{background:#fff;color:#22284a}
+.head{min-height:250px}.card{border-radius:20px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start}.grid>.card{margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.habit{color:#22284a;border-radius:18px;padding:14px;min-height:120px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+.habit b{font:18px Fraunces,serif}.habit.done{outline:3px solid #fff}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.day{min-height:78px;padding:5px;text-align:left;display:flex;flex-direction:column;gap:3px;border-radius:10px}
+.tag{font-size:11px;border-radius:6px;padding:1px 5px;color:#22284a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:100%}
+.big{font:38px Fraunces,serif}.bar{height:12px;border-radius:9px;background:#8884;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f3a58c,#f4c95d)}
+.dots{display:grid;grid-template-columns:repeat(31,1fr);gap:3px}.dots i{aspect-ratio:1;border-radius:50%;background:#8885}
+.pin{background:#fff;color:#22284a;padding:8px 8px 6px;box-shadow:0 8px 18px #0003;transform:rotate(-2deg);text-align:center;font-family:Fraunces,serif;overflow-wrap:anywhere}.pin:nth-child(even){transform:rotate(2deg)}.pin img{width:100%;aspect-ratio:1;object-fit:cover}
+textarea{width:100%;min-height:80px}
+@media(max-width:760px){nav{top:auto;left:6px;right:6px;bottom:6px;width:auto;display:flex;padding:6px;z-index:5}.logo{display:none}nav button{white-space:nowrap;width:auto}main{margin:0;padding:16px 10px 90px}.day{min-height:56px;padding:3px}.tag{font-size:9px;padding:0 2px}}
+</style></head><body>
+<svg id="scene" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<nav id="nav"></nav><main id="app"></main>
+<script>
+const KEY='iryna-planner-2027';
+const def={name:'',bday:'',word:'Bloom',cur:'$',night:false,
+habits:[['🌿','Morning walk'],['💧','2 litres of water'],['📖','Read 10 pages'],['✏️','Journal 5 min']],
+ticks:{},cats:[['Exam','#ffb3a7'],['Birthday','#f9d56e'],['Deadline','#c9b6f2'],['Holiday','#a8dcb5'],['Other','#a9cdf5']],
+events:[],health:{},goals:[],money:[],goal:5000,saved:0,board:[],reset:{}};
+let S;try{S={...def,...JSON.parse(localStorage.getItem(KEY))}}catch(e){S=def}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Storage is full or blocked. Try removing a few photos.')}};
+const $=i=>document.getElementById(i),val=i=>$(i).value.trim();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const now=()=>iso(new Date());
+const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+let page='Today',month=new Date().getFullYear()<2027?0:new Date().getMonth(),year=Math.max(2027,new Date().getFullYear()),sel=null;
+const pages={Today:'☀️',Calendar:'📅',Health:'💗',Goals:'⛰️',Finances:'💰','Vision board':'🖼️','Year in dots':'⚫','Monthly reset':'🗒️',Settings:'⚙️'};
+
+function act(f){f();save();render()}
+const streak=i=>{let d=new Date(),n=0;if(!(S.ticks[iso(d)]||[]).includes(i))d.setDate(d.getDate()-1);while((S.ticks[iso(d)]||[]).includes(i)){n++;d.setDate(d.getDate()-1)}return n};
+const eventsOn=ds=>{const a=S.events.filter(e=>e.d===ds||(e.yearly&&e.d.slice(5)===ds.slice(5)));if(ds.slice(5)===S.bday)a.unshift({t:'🎂 '+(S.name?S.name+'’s':'My')+' birthday',c:'Birthday'});return a};
+const color=c=>(S.cats.find(x=>x[0]===c)||[0,'#ddd'])[1];
+function toBday(){if(!/^\d\d-\d\d$/.test(S.bday))return null;const t=new Date(now()+'T00:00');let b=new Date(t.getFullYear()+'-'+S.bday+'T00:00');if(b<t)b.setFullYear(b.getFullYear()+1);return Math.round((b-t)/864e5)}
+
+function scene(){
+const n=S.night,done=(S.ticks[now()]||[]).length/(S.habits.length||1);
+let h=`<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="var(--sky1)"/><stop offset=".7" stop-color="var(--sky2)"/><stop offset="1" stop-color="var(--base)"/></linearGradient></defs><rect width="1200" height="520" fill="url(#s)"/><circle cx="980" cy="90" r="34" fill="${n?'#eef':'#ffe3a0'}"/>`;
+if(n)for(let i=0;i<60;i++)h+=`<circle cx="${i*197%1200}" cy="${i*83%220}" r="1.5" fill="#fff"/>`;
+h+=`<g opacity="${n?.55:.9}"><path d="M80 400 330 150 480 290 660 80 900 340 1020 220 1220 400Z" fill="#9aa6d6"/><path d="M660 80 590 165 645 150 670 180 700 145 738 165Z M330 150 285 195 325 188 345 205 380 196Z" fill="#fff"/><path d="M0 390Q300 320 600 380T1200 370V520H0Z" fill="#a9cbb0"/></g>`;
+for(let i=0;i<34;i++){const x=i*151%1200,y=385+i*37%50;h+=`<path d="M${x} ${y-38}l13 38h-26Z" fill="${n?'#1c3550':'#4f8272'}"/>`}
+const x=390+270*done,y=380-290*done;
+h+=`<text x="${x}" y="${y}" font-size="30" text-anchor="middle">🧗‍♀️</text>`+(done===1?'<text x="668" y="70" font-size="30">🚩</text>':'')+`<rect y="420" width="1200" height="100" fill="var(--base)" opacity=".55"/>`;
+$('scene').innerHTML=h}
+
+const card=(t,b)=>`<section class="g card"><h3>${t}</h3>${b}</section>`;
+const view={
+Today(){const hr=new Date().getHours(),td=S.ticks[now()]||[],bg=['#f7a78f','#f7cd62','#9ed3a8','#9cc4f3','#cdb4f0'];
+const soon=[];for(let i=0;i<60&&soon.length<5;i++){const d=new Date();d.setDate(d.getDate()+i);eventsOn(iso(d)).forEach(e=>soon.push(`<p><span class="tag" style="background:${color(e.c)}">${d.getDate()} ${M[d.getMonth()]}</span> ${esc(e.t)}</p>`))}
+return `<div class="head"><p>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p><h1>${toBday()!==0?(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'):'Happy birthday'}${S.name?', '+esc(S.name):''}</h1><p>My word for 2027 is <i>${esc(S.word)}</i></p><div class="row"><span class="g card" style="margin:0;padding:8px 12px">${td.length} of ${S.habits.length} done</span>${toBday()===null?'':`<span class="g card" style="margin:0;padding:8px 12px">🎂 ${toBday()} days to your birthday</span>`}<button onclick="act(()=>S.night=!S.night)">${S.night?'☀️ Day':'🌙 Night'}</button></div></div>`+
+(S.name?'':card('Make it yours',`<div class="row"><label>Your name <input id="wn"></label><label>Your birthday <input id="wb" type="date"></label><button onclick="val('wn')&&act(()=>{S.name=val('wn');S.bday=val('wb').slice(5)})">Save</button></div>`))+
+card('Today’s habits',`<p>Every tick takes you higher up the mountain.</p><div class="grid">${S.habits.map((h,i)=>`<button class="habit ${td.includes(i)?'done':''}" style="background:${bg[i%5]}" aria-pressed="${td.includes(i)}" onclick="tick(${i})"><span>${esc(h[0])} ${td.includes(i)?'✅':'⬜'}</span><b>${esc(h[1])}</b><span>🔥 ${streak(i)} days</span></button>`).join('')}</div>`)+
+card('Coming up',soon.slice(0,5).join('')||'<p>Nothing yet. Add dates in Calendar.</p>')},
+Calendar(){const first=(new Date(year,month,1).getDay()+6)%7,len=new Date(year,month+1,0).getDate();
+let c=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<b>${d}</b>`).join('')+'<i></i>'.repeat(first);
+for(let d=1;d<=len;d++){const ds=iso(new Date(year,month,d));c+=`<button class="day ${sel===ds?'on':''}" onclick="sel='${ds}';render()">${d}${eventsOn(ds).map(e=>`<span class="tag" style="background:${color(e.c)}">${esc(e.t)}</span>`).join('')}</button>`}
+return `<h1>${M[month]} ${year}</h1><div class="row"><button onclick="move(-1)" aria-label="Previous month">‹</button><button onclick="move(1)" aria-label="Next month">›</button>${S.cats.map(x=>`<span class="tag" style="background:${x[1]};width:auto">${esc(x[0])}</span>`).join('')}</div>`+card(sel?'Add to '+sel:'Tap a day to add something',sel?`<div class="row"><input id="et" placeholder="e.g. Biology exam"><select id="ec">${S.cats.map(x=>`<option>${esc(x[0])}</option>`).join('')}</select><label><input type="checkbox" id="ey"> Every year</label><button onclick="addEvent()">Add date</button></div>${S.events.map((e,i)=>eventsOn(sel).includes(e)?`<div class="row">${esc(e.t)} <button onclick="act(()=>S.events.splice(${i},1))">Delete</button></div>`:'').join('')}`:'')+`<div class="g card cal">${c}</div>`},
+Health(){const h=S.health[now()]||{water:0,sleep:0,steps:0};
+return `<div class="head"><h1>Health</h1></div><div class="grid">`+card('Water',`<div class="big">${h.water} / 8 💧</div><button onclick="hp('water',${h.water+1})">Add a glass</button> <button onclick="hp('water',${Math.max(0,h.water-1)})">Undo</button>`)+card('Sleep (hours)',`<div class="big">${h.sleep} 😴</div><input type="range" max="12" step=".5" value="${h.sleep}" onchange="hp('sleep',+this.value)">`)+card('Steps',`<div class="big">${h.steps}</div><button onclick="hp('steps',${h.steps+1000})">+1,000</button> <button onclick="hp('steps',0)">Reset</button>`)+'</div>'},
+Goals(){return `<div class="head"><h1>Goals</h1></div>`+card('My 2027 goals',`<div class="row"><input id="gt" placeholder="A new goal"><button onclick="val('gt')&&act(()=>S.goals.push({t:val('gt'),p:0}))">Add goal</button></div>${S.goals.map((g,i)=>`<p><b>${esc(g.t)}</b> ${g.p}%</p><div class="bar"><i style="width:${g.p}%"></i></div><div class="row"><input type="range" max="100" step="5" value="${g.p}" onchange="act(()=>S.goals[${i}].p=+this.value)"><button onclick="act(()=>S.goals.splice(${i},1))">Delete</button></div>`).join('')}`)},
+Finances(){const sum=s=>S.money.filter(m=>Math.sign(m.a)===s).reduce((a,m)=>a+Math.abs(m.a),0),f=n=>esc(S.cur)+n.toLocaleString();
+return `<div class="head"><h1>Finances</h1></div><div class="grid">`+card('Savings jar 🫙',`<div class="big">${f(S.saved)}</div><div class="bar"><i style="width:${Math.min(100,S.saved/S.goal*100||0)}%"></i></div><p>Goal ${f(S.goal)}</p><div class="row"><input id="sa" type="number" placeholder="Amount"><button onclick="act(()=>S.saved=Math.max(0,S.saved+Number(val('sa'))))">Add</button></div><label>Change goal <input type="number" value="${S.goal}" onchange="act(()=>S.goal=+this.value)"></label>`)+card('Money in and out',`<p>In ${f(sum(1))} · Out ${f(sum(-1))}<br>Left: <b>${f(sum(1)-sum(-1))}</b></p><div class="row"><input id="mt" placeholder="What for?"><input id="ma" type="number" placeholder="Amount"><button onclick="money(1)">Money in</button><button onclick="money(-1)">Money out</button></div>${S.money.map((m,i)=>`<div class="row">${esc(m.t)}: ${m.a<0?'−':'+'}${f(Math.abs(m.a))} <button aria-label="Delete" onclick="act(()=>S.money.splice(${i},1))">×</button></div>`).join('')}`)+'</div>'},
+'Vision board'(){return `<h1>Vision board</h1><div class="row"><label class="g card" style="margin:0">Add photo <input type="file" accept="image/*" onchange="photo(this.files[0])"></label><input id="nt" placeholder="A word or note"><button onclick="val('nt')&&act(()=>S.board.push({t:val('nt')}))">Add note</button></div><div class="grid">${S.board.map((b,i)=>`<div class="pin">${b.img?`<img src="${esc(b.img)}" alt="">`:`<p class="big">${esc(b.t)}</p>`}<button aria-label="Remove" onclick="act(()=>S.board.splice(${i},1))">×</button></div>`).join('')}</div>`},
+'Year in dots'(){return `<div class="head"><h1>2027 in dots</h1><p>A dot fills in as you tick habits. Pink rings are marked dates.</p></div>`+card('',M.map((m,i)=>`<p>${m}</p><div class="dots">${Array.from({length:new Date(2027,i+1,0).getDate()},(_,d)=>{const ds=iso(new Date(2027,i,d+1)),n=(S.ticks[ds]||[]).length;return `<i title="${ds}" style="${n?`background:rgba(240,128,110,${.3+.7*n/S.habits.length});`:''}${eventsOn(ds).length?'box-shadow:0 0 0 2px #e5679a':''}"></i>`}).join('')}</div>`).join(''))},
+'Monthly reset'(){const k=year+'-'+month,r=S.reset[k]||{};return `<div class="head"><h1>${M[month]} reset</h1><div class="row"><button onclick="move(-1)">‹ Previous</button><button onclick="move(1)">Next ›</button></div></div><div class="grid">${['What went well?','What was hard?','What will I let go of?','My focus for this month'].map((q,i)=>card(q,`<textarea aria-label="${q}" oninput="(S.reset['${k}']||(S.reset['${k}']={}))[${i}]=this.value;save()">${esc(r[i]||'')}</textarea>`)).join('')}</div>`},
+Settings(){return `<h1>Settings</h1>`+card('About you',['name:Name','bday:Birthday (MM-DD)','word:Word of the year','cur:Currency symbol'].map(x=>{const[k,l]=x.split(':');return `<p><label>${l}<br><input value="${esc(S[k])}" onchange="act(()=>S.${k}=this.value)"></label></p>`}).join(''))+card('Habits',S.habits.map((h,i)=>`<div class="row"><input aria-label="Emoji" size="3" value="${esc(h[0])}" onchange="act(()=>S.habits[${i}][0]=this.value)"><input aria-label="Habit" value="${esc(h[1])}" onchange="act(()=>S.habits[${i}][1]=this.value)"></div>`).join('')+`<button onclick="act(()=>S.habits.push(['⭐','New habit']))">Add habit</button>`)+card('Calendar colours and categories',S.cats.map((c,i)=>`<div class="row"><input type="color" aria-label="Colour" value="${esc(c[1])}" onchange="act(()=>S.cats[${i}][1]=this.value)">${esc(c[0])}</div>`).join('')+`<div class="row"><input id="cn" placeholder="New category"><button onclick="val('cn')&&act(()=>S.cats.push([val('cn'),'#f5b8d8']))">Add category</button></div>`)+card('Backup',`<p>Your planner is saved in this browser only. Download a backup now and then, or to move it to another device.</p><button onclick="backup()">Download backup</button> <label>Restore <input type="file" accept=".json" onchange="restore(this.files[0])"></label>`)}
+};
+function render(){document.body.classList.toggle('night',S.night);
+$('nav').innerHTML=`<div class="logo">2027<small>${esc(S.name)}</small></div>`+Object.entries(pages).map(([p,i])=>`<button class="${p===page?'on':''}" onclick="page='${p}';render();scrollTo(0,0)">${i} ${p}</button>`).join('');
+$('app').innerHTML=view[page]();scene()}
+function tick(i){act(()=>{const a=S.ticks[now()]||[];S.ticks[now()]=a.includes(i)?a.filter(x=>x!==i):[...a,i]})}
+function move(n){const d=new Date(year,month+n,1);year=d.getFullYear();month=d.getMonth();sel=null;render()}
+function addEvent(){if(val('et'))act(()=>S.events.push({d:sel,t:val('et'),c:val('ec'),yearly:$('ey').checked}))}
+function hp(k,v){act(()=>S.health[now()]={water:0,sleep:0,steps:0,...S.health[now()],[k]:v})}
+function money(s){const a=Math.abs(+val('ma'));if(a)act(()=>S.money.push({t:val('mt')||'Item',a:a*s}))}
+function photo(f){if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,600/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);act(()=>S.board.push({img:c.toDataURL('image/jpeg',.8)}))};im.src=URL.createObjectURL(f)}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='planner-backup.json';a.click()}
+function restore(f){if(f)f.text().then(t=>{try{const d=JSON.parse(t);act(()=>S={...def,...d})}catch(e){alert('That file isn’t a planner backup.')}})}
+render();
+</script></body></html>
